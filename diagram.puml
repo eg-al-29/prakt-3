@@ -1,0 +1,128 @@
+@startuml Architecture
+
+package "Contracts (Абстрактные контракты)" {
+    interface MessengerClient {
+        +send_message(user_id, message): bool
+    }
+
+    interface Authentication {
+        +authenticate(): bool
+        +get_auth_token(): str
+    }
+
+    interface MessageSerializer {
+        +serialize(data): str
+        +deserialize(payload): dict
+    }
+
+    interface ErrorHandler {
+        +handle_error(code, message): str
+    }
+}
+
+package "Provider A (Семейство ПровайдераА)" {
+    class ProviderAClient implements MessengerClient {
+        -api_endpoint: str
+        +send_message(user_id, message): bool
+    }
+
+    class ProviderAAuthentication implements Authentication {
+        -api_key: str
+        -token: str
+        +authenticate(): bool
+        +get_auth_token(): str
+    }
+
+    class ProviderASerializer implements MessageSerializer {
+        +serialize(data): str
+        +deserialize(payload): dict
+    }
+
+    class ProviderAErrorHandler implements ErrorHandler {
+        +handle_error(code, message): str
+    }
+}
+
+package "Provider B (Семейство ПровайдераБ)" {
+    class ProviderBClient implements MessengerClient {
+        -webhook_url: str
+        +send_message(user_id, message): bool
+    }
+
+    class ProviderBAuthentication implements Authentication {
+        -secret: str
+        -token: str
+        +authenticate(): bool
+        +get_auth_token(): str
+    }
+
+    class ProviderBSerializer implements MessageSerializer {
+        +serialize(data): str
+        +deserialize(payload): dict
+    }
+
+    class ProviderBErrorHandler implements ErrorHandler {
+        +handle_error(code, message): str
+    }
+}
+
+package "Factory (Абстрактная фабрика)" {
+    abstract class IntegrationFactory {
+        {abstract} +create_messenger_client(): MessengerClient
+        {abstract} +create_authentication(): Authentication
+        {abstract} +create_serializer(): MessageSerializer
+        {abstract} +create_error_handler(): ErrorHandler
+    }
+
+    class ProviderAFactory extends IntegrationFactory {
+        -api_key: str
+        +create_messenger_client(): MessengerClient
+        +create_authentication(): Authentication
+        +create_serializer(): MessageSerializer
+        +create_error_handler(): ErrorHandler
+    }
+
+    class ProviderBFactory extends IntegrationFactory {
+        -secret: str
+        +create_messenger_client(): MessengerClient
+        +create_authentication(): Authentication
+        +create_serializer(): MessageSerializer
+        +create_error_handler(): ErrorHandler
+    }
+}
+
+package "Application (Приложение)" {
+    class NotificationService {
+        -factory: IntegrationFactory
+        -client: MessengerClient
+        -auth: Authentication
+        -serializer: MessageSerializer
+        -error_handler: ErrorHandler
+        +send_notification(user_id, subject, body): bool
+    }
+
+    class ConfigLoader {
+        {static} +load_config(path): dict
+        {static} +create_factory(config): IntegrationFactory
+    }
+}
+
+ProviderAFactory --> ProviderAClient
+ProviderAFactory --> ProviderAAuthentication
+ProviderAFactory --> ProviderASerializer
+ProviderAFactory --> ProviderAErrorHandler
+
+ProviderBFactory --> ProviderBClient
+ProviderBFactory --> ProviderBAuthentication
+ProviderBFactory --> ProviderBSerializer
+ProviderBFactory --> ProviderBErrorHandler
+
+NotificationService --> IntegrationFactory
+NotificationService --> MessengerClient
+NotificationService --> Authentication
+NotificationService --> MessageSerializer
+NotificationService --> ErrorHandler
+
+ConfigLoader --> IntegrationFactory
+
+@enduml
